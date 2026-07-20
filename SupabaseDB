@@ -1,0 +1,237 @@
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
+
+CREATE TABLE public.admin_users (
+  id integer NOT NULL DEFAULT nextval('admin_users_id_seq'::regclass),
+  username character varying NOT NULL UNIQUE,
+  password character varying,
+  password_hash character varying,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT admin_users_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.staff (
+  id integer NOT NULL DEFAULT nextval('staff_id_seq'::regclass),
+  first_name character varying,
+  last_name character varying,
+  staff_number character varying UNIQUE,
+  id_number character varying UNIQUE,
+  created_at timestamp without time zone DEFAULT now(),
+  email character varying,
+  password character varying,
+  gender character varying CHECK (gender::text = ANY (ARRAY['Male'::character varying, 'Female'::character varying, 'Other'::character varying]::text[])),
+  password_created_at timestamp with time zone DEFAULT now(),
+  CONSTRAINT staff_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.babies (
+  id integer NOT NULL DEFAULT nextval('babies_id_seq'::regclass),
+  first_name character varying NOT NULL,
+  last_name character varying NOT NULL,
+  id_number character varying NOT NULL UNIQUE,
+  created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  dob date,
+  gender character varying CHECK (gender::text = ANY (ARRAY['Female'::character varying::text, 'Male'::character varying::text])),
+  notes text,
+  staff_id integer,
+  CONSTRAINT babies_pkey PRIMARY KEY (id),
+  CONSTRAINT babies_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id)
+);
+CREATE TABLE public.parents (
+  id integer NOT NULL DEFAULT nextval('parents_id_seq'::regclass),
+  first_name character varying NOT NULL,
+  last_name character varying NOT NULL,
+  id_number character varying NOT NULL UNIQUE,
+  email character varying NOT NULL UNIQUE,
+  password_hash character varying,
+  cellphone character varying,
+  created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
+  gender character varying CHECK (gender::text = ANY (ARRAY['Male'::character varying, 'Female'::character varying, 'Other'::character varying]::text[])),
+  is_active boolean DEFAULT true,
+  CONSTRAINT parents_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.clinic_visits (
+  id integer NOT NULL DEFAULT nextval('clinic_visits_id_seq'::regclass),
+  baby_id integer NOT NULL,
+  date date NOT NULL,
+  summary text,
+  notes text,
+  staff_id integer,
+  created_at timestamp without time zone DEFAULT now(),
+  follow_up_date date,
+  CONSTRAINT clinic_visits_pkey PRIMARY KEY (id),
+  CONSTRAINT clinic_visits_baby_id_fkey FOREIGN KEY (baby_id) REFERENCES public.babies(id),
+  CONSTRAINT clinic_visits_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id)
+);
+CREATE TABLE public.growth_records (
+  id integer NOT NULL DEFAULT nextval('growth_records_id_seq'::regclass),
+  baby_id integer NOT NULL,
+  date date NOT NULL,
+  staff_id integer,
+  age_months integer,
+  weight numeric,
+  height numeric,
+  muac numeric,
+  created_at timestamp without time zone DEFAULT now(),
+  health_worker character varying,
+  CONSTRAINT growth_records_pkey PRIMARY KEY (id),
+  CONSTRAINT growth_records_baby_id_fkey FOREIGN KEY (baby_id) REFERENCES public.babies(id),
+  CONSTRAINT growth_records_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id)
+);
+CREATE TABLE public.immunisations (
+  id integer NOT NULL DEFAULT nextval('immunisations_id_seq'::regclass),
+  baby_id integer NOT NULL,
+  date date NOT NULL,
+  age text,
+  vaccine text,
+  route text,
+  batch text,
+  staff_id integer,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT immunisations_pkey PRIMARY KEY (id),
+  CONSTRAINT immunisations_baby_id_fkey FOREIGN KEY (baby_id) REFERENCES public.babies(id),
+  CONSTRAINT immunisations_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id)
+);
+CREATE TABLE public.vitamins (
+  id integer NOT NULL DEFAULT nextval('vitamins_id_seq'::regclass),
+  baby_id integer NOT NULL,
+  date date NOT NULL,
+  type text,
+  dose text,
+  next_due date,
+  staff_id integer,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT vitamins_pkey PRIMARY KEY (id),
+  CONSTRAINT vitamins_baby_id_fkey FOREIGN KEY (baby_id) REFERENCES public.babies(id),
+  CONSTRAINT vitamins_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id)
+);
+CREATE TABLE public.oral_health (
+  id integer NOT NULL DEFAULT nextval('oral_health_id_seq'::regclass),
+  baby_id integer NOT NULL,
+  date date NOT NULL,
+  finding text,
+  follow_up text,
+  staff_id integer,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT oral_health_pkey PRIMARY KEY (id),
+  CONSTRAINT oral_health_baby_id_fkey FOREIGN KEY (baby_id) REFERENCES public.babies(id),
+  CONSTRAINT oral_health_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id)
+);
+CREATE TABLE public.clinical_notes (
+  id integer NOT NULL DEFAULT nextval('clinical_notes_id_seq'::regclass),
+  baby_id integer NOT NULL,
+  date date NOT NULL,
+  observation text,
+  action text,
+  staff_id integer,
+  created_at timestamp without time zone DEFAULT now(),
+  follow_up_date date,
+  next_due_date date,
+  CONSTRAINT clinical_notes_pkey PRIMARY KEY (id),
+  CONSTRAINT clinical_notes_baby_id_fkey FOREIGN KEY (baby_id) REFERENCES public.babies(id),
+  CONSTRAINT clinical_notes_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id)
+);
+CREATE TABLE public.development_screenings (
+  id integer NOT NULL DEFAULT nextval('development_screenings_id_seq'::regclass),
+  baby_id integer NOT NULL,
+  date date NOT NULL,
+  age text,
+  checks jsonb,
+  concerns text,
+  staff_id integer,
+  created_at timestamp without time zone DEFAULT now(),
+  signature text,
+  nurse_signature character varying,
+  CONSTRAINT development_screenings_pkey PRIMARY KEY (id),
+  CONSTRAINT development_screenings_baby_id_fkey FOREIGN KEY (baby_id) REFERENCES public.babies(id),
+  CONSTRAINT development_screenings_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id)
+);
+CREATE TABLE public.medication_stock (
+  id integer NOT NULL DEFAULT nextval('medication_stock_id_seq'::regclass),
+  medication text NOT NULL,
+  opening_stock integer NOT NULL,
+  threshold integer NOT NULL,
+  staff_id integer,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT medication_stock_pkey PRIMARY KEY (id),
+  CONSTRAINT medication_stock_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id)
+);
+CREATE TABLE public.baby_parents (
+  id integer NOT NULL DEFAULT nextval('baby_parents_id_seq'::regclass),
+  baby_id integer NOT NULL,
+  parent_id integer NOT NULL,
+  relationship_type text,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT baby_parents_pkey PRIMARY KEY (id),
+  CONSTRAINT baby_parents_baby_id_fkey FOREIGN KEY (baby_id) REFERENCES public.babies(id),
+  CONSTRAINT baby_parents_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES public.parents(id)
+);
+CREATE TABLE public.medication_movements (
+  id integer NOT NULL DEFAULT nextval('medication_movements_id_seq'::regclass),
+  stock_id integer NOT NULL,
+  staff_id integer,
+  quantity integer NOT NULL,
+  movement_type character varying,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT medication_movements_pkey PRIMARY KEY (id),
+  CONSTRAINT medication_movements_stock_id_fkey FOREIGN KEY (stock_id) REFERENCES public.medication_stock(id),
+  CONSTRAINT medication_movements_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id)
+);
+CREATE TABLE public.user_sessions (
+  id integer NOT NULL DEFAULT nextval('user_sessions_id_seq'::regclass),
+  user_id integer NOT NULL,
+  user_type character varying NOT NULL,
+  session_token character varying NOT NULL UNIQUE,
+  expires_at timestamp without time zone NOT NULL,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT user_sessions_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.audit_logs (
+  id integer NOT NULL DEFAULT nextval('audit_logs_id_seq'::regclass),
+  user_id integer,
+  user_type character varying,
+  action character varying NOT NULL,
+  table_name character varying,
+  record_id integer,
+  old_values jsonb,
+  new_values jsonb,
+  ip_address inet,
+  user_agent text,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT audit_logs_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.system_settings (
+  id integer NOT NULL DEFAULT nextval('system_settings_id_seq'::regclass),
+  setting_key character varying NOT NULL UNIQUE,
+  setting_value text,
+  description text,
+  updated_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT system_settings_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.notifications (
+  id integer NOT NULL DEFAULT nextval('notifications_id_seq'::regclass),
+  user_id integer NOT NULL,
+  user_type character varying NOT NULL,
+  title character varying NOT NULL,
+  message text NOT NULL,
+  type character varying NOT NULL,
+  is_read boolean DEFAULT false,
+  related_table character varying,
+  related_id integer,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT notifications_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.medication_usage (
+  id integer NOT NULL DEFAULT nextval('medication_usage_id_seq'::regclass),
+  medication_stock_id integer,
+  baby_id integer,
+  staff_id integer,
+  quantity_used integer NOT NULL,
+  usage_date date NOT NULL,
+  notes text,
+  created_at timestamp without time zone DEFAULT now(),
+  CONSTRAINT medication_usage_pkey PRIMARY KEY (id),
+  CONSTRAINT medication_usage_medication_stock_id_fkey FOREIGN KEY (medication_stock_id) REFERENCES public.medication_stock(id),
+  CONSTRAINT medication_usage_baby_id_fkey FOREIGN KEY (baby_id) REFERENCES public.babies(id),
+  CONSTRAINT medication_usage_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.staff(id)
+);
