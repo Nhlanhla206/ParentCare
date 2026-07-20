@@ -272,15 +272,6 @@ The Supabase URL and anon key are embedded in each HTML file. If you fork or dep
 
 ---
 
-## Known Issues
-
-- `pages/parent/dashboard-advanced.html` (WHO growth standards version) is not linked from any page in normal navigation. Access it directly or add a link from the main dashboard.
-- The `forgot-password.html` page is a static UI mockup — password reset functionality is not implemented.
-- The `info.html` page has no navigation links back to the main application.
-- Most images in `assets/images/illustrations/` are currently unused by any HTML page.
-
----
-
 ## License
 
 ISC
